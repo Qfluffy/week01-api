@@ -1,34 +1,27 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { ShippingService } from './shipping.service.js';
-import { CreateShippingDto } from './dto/create-shipping.dto.js';
-import { UpdateShippingDto } from './dto/update-shipping.dto.js';
+import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
+import { ShippingService, ShippingZone } from './shipping.service.js';
+
+const VALID_ZONES: ShippingZone[] = ['bangkok', 'north', 'south'];
 
 @Controller('shipping')
 export class ShippingController {
   constructor(private readonly shippingService: ShippingService) {}
 
-  @Post()
-  create(@Body() createShippingDto: CreateShippingDto) {
-    return this.shippingService.create(createShippingDto);
-  }
-
   @Get()
-  findAll() {
-    return this.shippingService.findAll();
-  }
+  getShipping(@Query('weight') weightRaw?: string, @Query('zone') zoneRaw?: string) {
+    if (weightRaw === undefined || weightRaw.trim() === '') {
+      throw new BadRequestException('weight ต้องเป็นตัวเลขมากกว่า 0');
+    }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.shippingService.findOne(+id);
-  }
+    const weight = Number(weightRaw);
+    if (Number.isNaN(weight) || !Number.isFinite(weight) || weight <= 0) {
+      throw new BadRequestException('weight ต้องเป็นตัวเลขมากกว่า 0');
+    }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateShippingDto: UpdateShippingDto) {
-    return this.shippingService.update(+id, updateShippingDto);
-  }
+    if (!zoneRaw || !VALID_ZONES.includes(zoneRaw as ShippingZone)) {
+      throw new BadRequestException('zone ต้องเป็น bangkok, north หรือ south');
+    }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.shippingService.remove(+id);
+    return this.shippingService.calculate(weight, zoneRaw as ShippingZone);
   }
 }

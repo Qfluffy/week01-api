@@ -1,26 +1,27 @@
 import { Injectable } from '@nestjs/common';
-import { CreateShippingDto } from './dto/create-shipping.dto.js';
-import { UpdateShippingDto } from './dto/update-shipping.dto.js';
+
+export type ShippingZone = 'bangkok' | 'north' | 'south';
 
 @Injectable()
 export class ShippingService {
-  create(createShippingDto: CreateShippingDto) {
-    return 'This action adds a new shipping';
-  }
+  private readonly zoneFees: Record<ShippingZone, number> = {
+    bangkok: 0,
+    north: 10,
+    south: 25,
+  };
 
-  findAll() {
-    return `This action returns all shipping`;
-  }
+  calculate(weight: number, zone: ShippingZone) {
+    const extraKg = weight > 1 ? Math.ceil(weight - 1) : 0;
+    const baseFee = Math.round(50 + extraKg * 18);
+    const zoneFee = Math.round(this.zoneFees[zone]);
+    const total = Math.round(baseFee + zoneFee);
 
-  findOne(id: number) {
-    return `This action returns a #${id} shipping`;
-  }
-
-  update(id: number, updateShippingDto: UpdateShippingDto) {
-    return `This action updates a #${id} shipping`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} shipping`;
+    return {
+      weight,
+      zone,
+      baseFee,
+      zoneFee,
+      total,
+    };
   }
 }
